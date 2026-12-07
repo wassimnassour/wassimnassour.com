@@ -325,7 +325,7 @@ function About() {
                 <h3 className="text-[17px] font-semibold tracking-[-0.025em]">{job.role}</h3>
                 <p className="mt-2 text-xs text-portfolio-muted">{job.name}</p>
                 <p className="mt-3 font-mono text-[10px] leading-relaxed text-portfolio-muted">
-                  {job.technologies.slice(0, 3).join(' / ')}
+                  {job.technologies.slice(0, 5).join(' / ')}
                 </p>
               </div>
             </li>
