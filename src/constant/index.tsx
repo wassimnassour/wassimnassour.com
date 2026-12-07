@@ -103,13 +103,14 @@ export const jobs = [
     technologies: [
       'React',
       'TypeScript',
+      'Spring Boot',
+      'Java',
       'Next.js 14',
       'React Query',
       'Zustand',
       'Material UI',
       'Vite',
       'Storybook',
-      'Spring Boot',
       'Liquibase',
       'Keycloak',
       'Vitest',
@@ -120,7 +121,7 @@ export const jobs = [
   },
   {
     name: 'Obytes',
-    role: 'Frontend Developer',
+    role: 'Senior Frontend Developer',
     date: '2021 – 2023 / Casablanca',
     url: 'http://www.obytes.com',
     description:
