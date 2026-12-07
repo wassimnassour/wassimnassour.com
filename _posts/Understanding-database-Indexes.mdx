@@ -21,24 +21,24 @@ ogImage:
 
 # **What Are Indexes and What Problem Do They Solve?**
 
-Database indexes function like the index of a book: instead of searching through the entire content page by page, we can locate the specific information we need quickly. For example, consider an HR document where employees are sorted and grouped by letter or age. If you need to find an employee who is 40 years old, you can directly access the relevant section without scanning through employees of other ages. This approach replaces querying unorganized data and streamlines the process.
+Database indexes function like the index of a book: instead of searching through the entire content page by page, we can locate the specific information we need quickly. For example, consider an HR document where employees are grouped by age. If you need to find employees who are 40 years old, an index on age can help the database locate matching rows without scanning the whole table. The database may still need to read many rows if many employees match.
 
 ## Types of Indexes
 
-Indexes use a B-tree data structure, allowing efficient lookups without traversing each item sequentially. In relational database management systems (RDBMS), there are two main types of indexes: **Clustered Index** and **Non-clustered Index**. Let’s explore the differences between them.
+Many relational databases use balanced B-tree variants (often B+ trees) for indexes, allowing efficient lookups and range scans. Index implementations vary by database. SQL Server, for example, distinguishes between **clustered** and **nonclustered** indexes; these terms and their behavior are not universal across all relational databases. Let’s explore the distinction.
 
 ## Clustered Index
 
-In an RDBMS, the primary key automatically creates a clustered index on a column. A clustered index defines the physical order of the data in the table, significantly impacting query performance. There can be only one clustered index per table. If you choose to change the default primary key, do so with caution to optimize the most common and critical queries for your application, as it may have drawbacks.
+In SQL Server, a table can have at most one clustered index because its leaf level contains the table's data rows, organized by the clustered key. A primary key is clustered by default only when no clustered index already exists; it can also be declared nonclustered. Other database systems may work differently. The clustered key organizes the index pages, but query results are not guaranteed to come back in that order without an `ORDER BY` clause.
 
 ### The clustered index is stored this way in the B-tree
 
 <Img alt="Clustered Index" src="/assets/blog/indexes-in-database/indexes-Copy_of_clustred.jpg" />
 
-The diagram consists of three parts: the tree, index rows, and data rows. Let’s define each part:
+The diagram consists of index pages and data rows. Let’s define each part:
 
-1. **Index Rows**: These data structures contain only the clustered index.
-2. **Data Rows or Leaf Nodes**: The data rows hold the actual data for the table. Each row corresponds to a record in the table and contains the values for each column of that record.
+1. **Non-leaf index pages**: These hold key values and page references used to navigate the tree.
+2. **Leaf level or data rows**: In a clustered index, the leaf level contains the table's data rows, including columns that are not part of the key.
 
 When you select a user with ID = 11, instead of searching one by one, the system directly navigates to the appropriate section of the tree (between index rows 6 and 12) and then drills down to the specific data row.
 
@@ -49,13 +49,13 @@ When you select a user with ID = 11, instead of searching one by one, the system
 
 ## Non-Clustered Index
 
-A non-clustered index operates differently from a clustered index. Instead of storing data rows (leaf nodes), a non-clustered index creates a tree structure that stores row locators—pointers to the actual data in memory. The data is stored in one place, and the index is stored in another place. Since the data and non-clustered index are stored separately, you can have multiple non-clustered indexes on a table. A non-clustered index does not dictate the physical order of data in the table; instead, it stores a separate data structure that contains a copy of the indexed columns along with a pointer to the actual data rows.
+A nonclustered index is a separate tree whose leaf entries contain the indexed key columns and a row locator. In SQL Server, that locator is the clustered key for a table with a clustered index, or a row identifier (RID) for a heap; it is not a pointer to a row in memory. The database can use the locator to fetch the rest of a row when the index does not contain all the columns needed by the query. A table can have multiple nonclustered indexes, subject to database-specific limits. A nonclustered index does not define the table's row order.
 
 In the table and image below, there’s a tree explaining each element in the tree:
 
-**Key Values**: Values that are used as keys in the index data structure. These values are typically extracted from one or more columns in the table being indexed and are sorted in alphabetical order.
+**Key Values**: Values from one or more indexed columns. They are ordered according to the column types and collation rules, which may be alphabetical for text columns.
 
-**Row Locators**: These contain a copy of the index values we created and reference the clustered index that was created by default. In this example, we use the ID of the user because the ID is the primary key, so the cluster ID will look like this:
+**Row Locators**: In this SQL Server example, assuming `ID` is the clustered key, the locator in each nonclustered index entry contains that clustered key value. If the table is a heap, SQL Server uses a RID instead. Other databases may represent row locators differently.
 
 The tree will look like this:
 
@@ -67,8 +67,8 @@ The tree will look like this:
 
 ## **Non-clustered Index in Action**
 
-When you request a user with the name 'Wassim' and the name is a non-clustered index, it will search the key values in the tree that start with 'W'. After finding the key value, it will dig deeper into the tree to look in row locators for the non-clustered index. Once the database finds the name in the row locators, it will query the document or table associated with the non-clustered index, along with the clustered index, which is the ID in this case.
+For a query such as `WHERE Name = 'Wassim'`, the database can seek to the matching key in an index on `Name` and read its row locator. If the index does not contain all columns needed by the query, it may then use that locator to fetch the remaining row data. A query for a prefix such as `Name LIKE 'W%'` may also use the index, depending on the database, collation, and query plan. The optimizer decides whether using the index is worthwhile.
 
 ## **Attention: When to Avoid Creating Indexes**
 
-Indexes are automatically maintained whenever the table data is modified. They significantly impact query performance and data retrieval efficiency. However, creating too many index keys can hurt database write performance because each time data is written, the indexes must be updated.
+Indexes are maintained whenever the table data is modified. They can improve some queries, but they also use storage and add work to inserts, updates, and deletes. Too many indexes can slow down writes, so choose indexes based on the queries your application runs and check whether they help.
